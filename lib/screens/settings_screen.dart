@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../models/app_settings.dart';
@@ -17,7 +16,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _pinCtrl = TextEditingController();
 
   static const List<Color> _textColorChoices = [
-    Color(0xFF1A2B4C),
+    Color(0xFF142442),
     Color(0xFF000000),
     Color(0xFF1B5E20),
     Color(0xFF880E4F),
@@ -34,7 +33,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     Color(0xFFE8F5E9),
     Color(0xFFFCE4EC),
     Color(0xFFF3E5F5),
-    Color(0xFF1E293B),
+    Color(0xFF18243C),
   ];
 
   @override
@@ -85,13 +84,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             foregroundColor: Colors.white,
             title: Text(
               '⚙️ বইয়ের সেটিংস (Settings)',
-              style: s.displayStyle(size: 18, color: Colors.white),
+              style: s.displayStyle(size: 17, color: Colors.white),
             ),
           ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(14, 14, 14, 40),
             children: [
-              // 1. Child Name & Photos + Watermark
+              // 1. Child Name & Photos + Watermark Clarity
               _sectionCard(
                 s,
                 title: '👦 রেহসানের ছবি ও জলছাপ (Watermark)',
@@ -124,24 +123,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Cover Photo Picker
+                    // Cover Photo Picker (defaults to bundled assets/images/rehsan.jpg)
                     _photoPickerRow(
                       s: s,
-                      title: 'বইয়ের কভার ও প্রোফাইল ছবি',
+                      title: 'কভার ও প্রোফাইল ছবি',
+                      subtitle: s.coverImagePath == null
+                          ? 'এখন অ্যাপের ডিফল্ট ছবি চলছে (বদলাতে গ্যালারিতে চাপুন)'
+                          : 'কাস্টম ছবি সেট করা আছে (ডিফল্ট ফেরাতে মুছুন)',
                       path: s.coverImagePath,
                       onPick: () => _pickPhoto(isWatermark: false),
-                      onClear: svc.clearCoverPhoto,
+                      onClear: s.coverImagePath != null ? svc.clearCoverPhoto : null,
                     ),
                     const SizedBox(height: 12),
 
                     // Watermark Photo Picker
                     _photoPickerRow(
                       s: s,
-                      title: 'প্রতি পেজের জলছাপের ছবি (আলাদা)',
-                      subtitle: 'খালি রাখলে কভারের ছবিটিই জলছাপ হিসেবে দেখাবে',
-                      path: s.watermarkImagePath,
+                      title: 'প্রতি পেজের জলছাপের ছবি',
+                      subtitle: s.watermarkImagePath == null
+                          ? 'ডিফল্ট হিসেবে কভারের ছবিটিই জলছাপে আছে'
+                          : 'জলছাপের জন্য আলাদা ছবি সেট করা আছে',
+                      path: s.effectiveWatermarkPath,
                       onPick: () => _pickPhoto(isWatermark: true),
-                      onClear: svc.clearWatermarkPhoto,
+                      onClear: s.watermarkImagePath != null
+                          ? svc.clearWatermarkPhoto
+                          : null,
                     ),
                     const Divider(height: 22),
 
@@ -149,21 +155,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(
                         'প্রতি পেজে জলছাপ দেখান',
-                        style: s.bodyStyle(size: 15, weight: FontWeight.bold),
+                        style: s.bodyStyle(size: 14.5, weight: FontWeight.bold),
                       ),
                       value: s.watermarkEnabled,
                       activeColor: palette.primary,
                       onChanged: svc.setWatermarkEnabled,
                     ),
                     if (s.watermarkEnabled) ...[
-                      Text(
-                        'জলছাপের গাঢ়ত্ব: ${(s.watermarkOpacity * 100).round()}%',
-                        style: s.bodyStyle(size: 13),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'জলছাপের স্পষ্টতা (হালকা ↔ গাঢ়):',
+                            style: s.bodyStyle(size: 13),
+                          ),
+                          Text(
+                            '${(s.watermarkOpacity * 100).round()}%',
+                            style: s.displayStyle(
+                              size: 14,
+                              color: palette.primary,
+                            ),
+                          ),
+                        ],
                       ),
                       Slider(
                         value: s.watermarkOpacity,
-                        min: 0.04,
-                        max: 0.40,
+                        min: 0.05,
+                        max: 0.85,
                         activeColor: palette.primary,
                         onChanged: svc.setWatermarkOpacity,
                       ),
@@ -231,7 +249,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 14),
 
-              // 3. Unique Fonts & Size
+              // 3. Unique Fonts & Larger Font Size Scale
               _sectionCard(
                 s,
                 title: '🔤 অক্ষরের ধরন ও সাইজ (Fonts)',
@@ -254,14 +272,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       );
                     }),
                     const Divider(),
-                    Text(
-                      'লেখার সাইজ: ${(s.fontSizeScale * 100).round()}%',
-                      style: s.bodyStyle(size: 13),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('লেখার সাইজ (বড়-ছোট):', style: s.bodyStyle(size: 13.5)),
+                        Text(
+                          '${(s.fontSizeScale * 100).round()}%',
+                          style: s.displayStyle(size: 14, color: palette.primary),
+                        ),
+                      ],
                     ),
                     Slider(
                       value: s.fontSizeScale,
-                      min: 0.85,
-                      max: 1.40,
+                      min: 0.95,
+                      max: 1.60,
                       activeColor: palette.primary,
                       onChanged: svc.setFontSizeScale,
                     ),
@@ -280,7 +304,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('লেখার রং:', style: s.bodyStyle(size: 14, weight: FontWeight.bold)),
+                        Text(
+                          'লেখার রং:',
+                          style: s.bodyStyle(size: 14, weight: FontWeight.bold),
+                        ),
                         TextButton(
                           onPressed: () => svc.setCustomTextColor(null),
                           child: const Text('ডিফল্ট'),
@@ -312,7 +339,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('কার্ডের রং:', style: s.bodyStyle(size: 14, weight: FontWeight.bold)),
+                        Text(
+                          'কার্ডের রং:',
+                          style: s.bodyStyle(size: 14, weight: FontWeight.bold),
+                        ),
                         TextButton(
                           onPressed: () => svc.setCustomCardColor(null),
                           child: const Text('ডিফল্ট'),
@@ -356,7 +386,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(
                         'Parent Lock চালু রাখুন',
-                        style: s.bodyStyle(size: 14.5, weight: FontWeight.bold),
+                        style: s.bodyStyle(size: 14, weight: FontWeight.bold),
                       ),
                       subtitle: Text(
                         'এডিট, ডিলিট ও সেটিংসে সুরক্ষা থাকবে',
@@ -431,7 +461,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             await app.dbService.resetToDefaultBook();
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('বই রিসেট সম্পন্ন হয়েছে!')),
+                                const SnackBar(
+                                  content: Text('বই রিসেট সম্পন্ন হয়েছে!'),
+                                ),
                               );
                             }
                           }
@@ -469,7 +501,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           Text(
             title,
-            style: s.displayStyle(size: 16.5, color: s.palette.primary),
+            style: s.displayStyle(size: 16, color: s.palette.primary),
           ),
           const SizedBox(height: 12),
           child,
@@ -481,43 +513,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _photoPickerRow({
     required AppSettings s,
     required String title,
-    String? subtitle,
+    required String subtitle,
     required String? path,
     required VoidCallback onPick,
-    required VoidCallback onClear,
+    required VoidCallback? onClear,
   }) {
-    final hasFile = path != null && File(path).existsSync();
     return Row(
       children: [
-        CircleAvatar(
-          radius: 26,
-          backgroundColor: s.palette.primary.withValues(alpha: 0.15),
-          backgroundImage: hasFile ? FileImage(File(path)) : null,
-          child: hasFile ? null : const Text('📷', style: TextStyle(fontSize: 22)),
+        RehsanPhotoAvatar(
+          customPath: path,
+          size: 56,
+          borderColor: s.palette.primary,
+          borderWidth: 2,
+          fallback: const Text('📷', style: TextStyle(fontSize: 24)),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: s.bodyStyle(size: 14, weight: FontWeight.bold)),
-              if (subtitle != null)
-                Text(
-                  subtitle,
-                  style: s.bodyStyle(
-                    size: 11.5,
-                    color: s.textColor.withValues(alpha: 0.7),
-                  ),
+              Text(title, style: s.bodyStyle(size: 13.5, weight: FontWeight.bold)),
+              Text(
+                subtitle,
+                style: s.bodyStyle(
+                  size: 11,
+                  color: s.textColor.withValues(alpha: 0.72),
                 ),
+              ),
             ],
           ),
         ),
         IconButton(
+          tooltip: 'গ্যালারি থেকে ছবি নিন',
           onPressed: onPick,
           icon: Icon(Icons.photo_library_rounded, color: s.palette.primary),
         ),
-        if (hasFile)
+        if (onClear != null)
           IconButton(
+            tooltip: 'ডিফল্ট ছবিতে ফিরুন',
             onPressed: onClear,
             icon: const Icon(Icons.delete_outline, color: Colors.red),
           ),
