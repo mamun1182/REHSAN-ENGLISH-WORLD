@@ -1,6 +1,6 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import '../widgets/app_scope.dart';
+import '../widgets/watermark_scaffold.dart';
 import 'home_dashboard_screen.dart';
 
 class SplashCoverScreen extends StatefulWidget {
@@ -23,7 +23,7 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
       vsync: this,
       duration: const Duration(seconds: 2),
     )..repeat(reverse: true);
-    _floatAnim = Tween<double>(begin: -6, end: 6).animate(
+    _floatAnim = Tween<double>(begin: -5, end: 5).animate(
       CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadStats());
@@ -69,8 +69,6 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
       builder: (context, _) {
         final s = app.settingsService.settings;
         final palette = s.palette;
-        final hasCover = s.coverImagePath != null &&
-            File(s.coverImagePath!).existsSync();
         final learned = _stats['overall']?['learned'] ?? 0;
         final total = _stats['overall']?['total'] ?? 0;
 
@@ -88,29 +86,28 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
             child: SafeArea(
               child: Stack(
                 children: [
-                  // Decorative Stars & Shapes
                   const Positioned(
-                    top: 26,
-                    left: 24,
-                    child: Text('✨', style: TextStyle(fontSize: 30)),
+                    top: 24,
+                    left: 26,
+                    child: Text('✨', style: TextStyle(fontSize: 32)),
                   ),
                   const Positioned(
-                    top: 40,
-                    right: 28,
+                    top: 32,
+                    right: 26,
                     child: Text('🌟', style: TextStyle(fontSize: 34)),
                   ),
                   const Positioned(
-                    bottom: 110,
-                    left: 28,
+                    bottom: 85,
+                    left: 26,
                     child: Text('🎈', style: TextStyle(fontSize: 32)),
                   ),
                   const Positioned(
-                    bottom: 120,
-                    right: 28,
+                    bottom: 95,
+                    right: 26,
                     child: Text('🚀', style: TextStyle(fontSize: 32)),
                   ),
 
-                  // Book spine binding look on left
+                  // Book spine binding on left
                   Positioned(
                     left: 0,
                     top: 0,
@@ -118,7 +115,7 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
                     child: Container(
                       width: 14,
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.18),
+                        color: Colors.black.withValues(alpha: 0.2),
                         border: Border(
                           right: BorderSide(
                             color: Colors.white.withValues(alpha: 0.35),
@@ -131,7 +128,10 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
 
                   Center(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 20),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 18,
+                      ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -141,59 +141,42 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
+                              color: Colors.white.withValues(alpha: 0.22),
                               borderRadius: BorderRadius.circular(30),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.45),
+                                color: Colors.white.withValues(alpha: 0.5),
                               ),
                             ),
                             child: Text(
-                              '📚 MY INTERACTIVE KIDS BOOK',
+                              '📚 MY MAGICAL ENGLISH BOOK',
                               style: s.displayStyle(
-                                size: 13,
+                                size: 12.5,
                                 color: Colors.white,
                               ),
                             ),
                           ),
                           const SizedBox(height: 18),
 
-                          // Animated Portrait of Rehsan
+                          // Large Real Portrait Photo Frame
                           AnimatedBuilder(
                             animation: _floatAnim,
                             builder: (_, child) => Transform.translate(
                               offset: Offset(0, _floatAnim.value),
                               child: child,
                             ),
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: const LinearGradient(
-                                  colors: [Color(0xFFFFD54F), Color(0xFFFF8F00)],
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.28),
-                                    blurRadius: 20,
-                                    offset: const Offset(0, 10),
-                                  ),
+                            child: RehsanRealPhotoFrame(
+                              customPath: s.coverImagePath,
+                              width: 215,
+                              height: 250,
+                              borderRadius: 28,
+                              borderColor: const Color(0xFFFFD54F),
+                              borderWidth: 5,
+                              fallback: const Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text('👑', style: TextStyle(fontSize: 64)),
+                                  Text('👦', style: TextStyle(fontSize: 70)),
                                 ],
-                              ),
-                              child: CircleAvatar(
-                                radius: 74,
-                                backgroundColor: Colors.white,
-                                backgroundImage: hasCover
-                                    ? FileImage(File(s.coverImagePath!))
-                                    : null,
-                                child: hasCover
-                                    ? null
-                                    : const Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Text('👑', style: TextStyle(fontSize: 44)),
-                                          Text('👦', style: TextStyle(fontSize: 46)),
-                                        ],
-                                      ),
                               ),
                             ),
                           ),
@@ -203,25 +186,24 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
                             '${s.childName}\nENGLISH WORLD',
                             textAlign: TextAlign.center,
                             style: s.displayStyle(
-                              size: 34,
+                              size: 31,
                               weight: FontWeight.w800,
                               color: Colors.white,
                               height: 1.15,
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           Text(
                             'ভোকাবুলারি • সাধারণ জ্ঞান • গ্রামার • ইংরেজি বাক্য',
                             textAlign: TextAlign.center,
                             style: s.bodyStyle(
-                              size: 14,
+                              size: 13.5,
                               color: Colors.white.withValues(alpha: 0.95),
                               weight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 16),
 
-                          // Progress & Stars Pill
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 18,
@@ -231,14 +213,14 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
                               color: Colors.white.withValues(alpha: 0.18),
                               borderRadius: BorderRadius.circular(18),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.3),
+                                color: Colors.white.withValues(alpha: 0.35),
                               ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  '✅ শেখা হয়েছে: $learned / $total',
+                                  '✅ শেখা: $learned / $total',
                                   style: s.bodyStyle(
                                     size: 14,
                                     color: Colors.white,
@@ -256,18 +238,17 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
                               ],
                             ),
                           ),
-                          const SizedBox(height: 28),
+                          const SizedBox(height: 24),
 
-                          // Open Book CTA Button
                           SizedBox(
-                            width: 240,
+                            width: 255,
                             height: 58,
                             child: ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFFFFCA28),
                                 foregroundColor: const Color(0xFF1A237E),
                                 elevation: 10,
-                                shadowColor: Colors.black.withValues(alpha: 0.35),
+                                shadowColor: Colors.black.withValues(alpha: 0.38),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(30),
                                 ),
@@ -277,23 +258,12 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
                               label: Text(
                                 'বই খুলুন (Open)',
                                 style: s.displayStyle(
-                                  size: 20,
+                                  size: 18,
                                   color: const Color(0xFF1A237E),
                                 ),
                               ),
                             ),
                           ),
-                          if (!hasCover) ...[
-                            const SizedBox(height: 14),
-                            Text(
-                              'টিপস: বইয়ের ভেতর Settings থেকে রেহসানের ছবি যোগ করা যাবে',
-                              textAlign: TextAlign.center,
-                              style: s.bodyStyle(
-                                size: 12,
-                                color: Colors.white.withValues(alpha: 0.85),
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     ),
