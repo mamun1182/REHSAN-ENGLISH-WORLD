@@ -44,6 +44,8 @@ class BookThemePalette {
 }
 
 class AppSettings {
+  static const String defaultPhotoAsset = 'assets/images/rehsan.jpg';
+
   final String childName;
   final AppThemePreset themePreset;
   final BookFontPreset fontPreset;
@@ -62,13 +64,13 @@ class AppSettings {
     this.childName = 'REHSAN',
     this.themePreset = AppThemePreset.skyMagic,
     this.fontPreset = BookFontPreset.fredoka,
-    this.fontSizeScale = 1.0,
+    this.fontSizeScale = 1.15,
     this.customTextColorValue,
     this.customCardColorValue,
     this.coverImagePath,
     this.watermarkImagePath,
     this.watermarkEnabled = true,
-    this.watermarkOpacity = 0.12,
+    this.watermarkOpacity = 0.18,
     this.parentLockEnabled = true,
     this.parentPin = '',
     this.quizStars = 0,
@@ -93,13 +95,13 @@ class AppSettings {
           name: 'Sky Magic',
           banglaName: 'আকাশী জাদু',
           emoji: '☁️',
-          primary: Color(0xFF1E88E5),
-          secondary: Color(0xFFFFB300),
-          scaffoldBg: Color(0xFFEFF7FF),
+          primary: Color(0xFF1565C0),
+          secondary: Color(0xFFFFA000),
+          scaffoldBg: Color(0xFFEAF4FF),
           cardBg: Color(0xFFFFFFFF),
-          defaultTextColor: Color(0xFF1A2B4C),
+          defaultTextColor: Color(0xFF142442),
           isDark: false,
-          coverGradient: [Color(0xFF1565C0), Color(0xFF42A5F5), Color(0xFF26C6DA)],
+          coverGradient: [Color(0xFF0D47A1), Color(0xFF1E88E5), Color(0xFF00ACC1)],
         );
       case AppThemePreset.jungleSafari:
         return const BookThemePalette(
@@ -108,37 +110,37 @@ class AppSettings {
           emoji: '🦁',
           primary: Color(0xFF2E7D32),
           secondary: Color(0xFFFF8F00),
-          scaffoldBg: Color(0xFFF1F8E9),
+          scaffoldBg: Color(0xFFEEF7E8),
           cardBg: Color(0xFFFFFFFF),
-          defaultTextColor: Color(0xFF1B3B1E),
+          defaultTextColor: Color(0xFF163519),
           isDark: false,
-          coverGradient: [Color(0xFF1B5E20), Color(0xFF43A047), Color(0xFF8BC34A)],
+          coverGradient: [Color(0xFF1B5E20), Color(0xFF43A047), Color(0xFF7CB342)],
         );
       case AppThemePreset.candyPop:
         return const BookThemePalette(
           name: 'Candy Pop',
           banglaName: 'রঙিন ক্যান্ডি',
           emoji: '🍭',
-          primary: Color(0xFFD81B60),
+          primary: Color(0xFFC2185B),
           secondary: Color(0xFF8E24AA),
-          scaffoldBg: Color(0xFFFFF0F6),
+          scaffoldBg: Color(0xFFFFEEF6),
           cardBg: Color(0xFFFFFFFF),
-          defaultTextColor: Color(0xFF3E1432),
+          defaultTextColor: Color(0xFF3A102F),
           isDark: false,
-          coverGradient: [Color(0xFFAD1457), Color(0xFFEC407A), Color(0xFFAB47BC)],
+          coverGradient: [Color(0xFFAD1457), Color(0xFFE91E63), Color(0xFF9C27B0)],
         );
       case AppThemePreset.royalGold:
         return const BookThemePalette(
           name: 'Royal Prince',
           banglaName: 'রয়্যাল প্রিন্স',
           emoji: '👑',
-          primary: Color(0xFF5E35B1),
-          secondary: Color(0xFFFFB300),
-          scaffoldBg: Color(0xFFFFFBF0),
+          primary: Color(0xFF512DA8),
+          secondary: Color(0xFFFFA000),
+          scaffoldBg: Color(0xFFFFFAEC),
           cardBg: Color(0xFFFFFFFF),
-          defaultTextColor: Color(0xFF2B1C4D),
+          defaultTextColor: Color(0xFF261747),
           isDark: false,
-          coverGradient: [Color(0xFF4527A0), Color(0xFF7E57C2), Color(0xFFFFB300)],
+          coverGradient: [Color(0xFF311B92), Color(0xFF673AB7), Color(0xFFFFB300)],
         );
       case AppThemePreset.spaceHero:
         return const BookThemePalette(
@@ -147,11 +149,11 @@ class AppSettings {
           emoji: '🚀',
           primary: Color(0xFF7C4DFF),
           secondary: Color(0xFF00E5FF),
-          scaffoldBg: Color(0xFF0F172A),
-          cardBg: Color(0xFF1E293B),
-          defaultTextColor: Color(0xFFF1F5F9),
+          scaffoldBg: Color(0xFF0B1324),
+          cardBg: Color(0xFF18243C),
+          defaultTextColor: Color(0xFFF8FAFC),
           isDark: true,
-          coverGradient: [Color(0xFF0B1120), Color(0xFF312E81), Color(0xFF6D28D9)],
+          coverGradient: [Color(0xFF090E1C), Color(0xFF312E81), Color(0xFF6D28D9)],
         );
     }
   }
@@ -172,7 +174,7 @@ class AppSettings {
   }
 
   TextStyle displayStyle({
-    double size = 18,
+    double size = 19,
     FontWeight weight = FontWeight.w700,
     Color? color,
     double? height,
@@ -198,7 +200,7 @@ class AppSettings {
   }
 
   TextStyle bodyStyle({
-    double size = 15,
+    double size = 16,
     FontWeight weight = FontWeight.w500,
     Color? color,
     double? height,
