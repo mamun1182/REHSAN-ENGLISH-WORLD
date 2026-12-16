@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 enum AppThemePreset {
+  navyRoyal,
   skyMagic,
   jungleSafari,
   candyPop,
@@ -62,7 +63,7 @@ class AppSettings {
 
   const AppSettings({
     this.childName = 'REHSAN',
-    this.themePreset = AppThemePreset.skyMagic,
+    this.themePreset = AppThemePreset.navyRoyal,
     this.fontPreset = BookFontPreset.fredoka,
     this.fontSizeScale = 1.15,
     this.customTextColorValue,
@@ -90,6 +91,23 @@ class AppSettings {
 
   static BookThemePalette getPalette(AppThemePreset preset) {
     switch (preset) {
+      case AppThemePreset.navyRoyal:
+        return const BookThemePalette(
+          name: 'Navy Royal',
+          banglaName: 'গাঢ় নেভি ব্লু',
+          emoji: '🌌',
+          primary: Color(0xFF0B2252),
+          secondary: Color(0xFFFFB300),
+          scaffoldBg: Color(0xFFECF2FB),
+          cardBg: Color(0xFFFFFFFF),
+          defaultTextColor: Color(0xFF0A1B3D),
+          isDark: false,
+          coverGradient: [
+            Color(0xFF050E26),
+            Color(0xFF0B2252),
+            Color(0xFF163D82),
+          ],
+        );
       case AppThemePreset.skyMagic:
         return const BookThemePalette(
           name: 'Sky Magic',
