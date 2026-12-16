@@ -19,7 +19,7 @@ class TopicListScreen extends StatefulWidget {
 
 class _TopicListScreenState extends State<TopicListScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
-  final PageController _pageCtrl = PageController(viewportFraction: 0.92);
+  PageController _pageCtrl = PageController(viewportFraction: 0.95);
 
   List<String> _categories = [];
   List<BookItem> _items = [];
@@ -41,6 +41,15 @@ class _TopicListScreenState extends State<TopicListScreen> {
     _pageCtrl.dispose();
     TtsService().stop();
     super.dispose();
+  }
+
+  void _openSinglePageAt(int index) {
+    _pageCtrl.dispose();
+    _pageCtrl = PageController(initialPage: index, viewportFraction: 0.95);
+    setState(() {
+      _currentPageIndex = index;
+      _isBookPageMode = true;
+    });
   }
 
   Future<void> _loadData() async {
@@ -71,6 +80,24 @@ class _TopicListScreenState extends State<TopicListScreen> {
     var text = raw.replaceFirst(RegExp(r'^\d+\.\s*'), '');
     text = text.replaceAll(RegExp(r'\s*\([^)]*\)'), '');
     return text.trim();
+  }
+
+  /// Calculates largest comfortable font size for single-item reading
+  double _adaptiveTitleSize(String text) {
+    final len = text.trim().length;
+    if (len <= 12) return 40;
+    if (len <= 24) return 32;
+    if (len <= 48) return 26;
+    if (len <= 85) return 22;
+    return 19;
+  }
+
+  double _adaptiveMeaningSize(String text) {
+    final len = text.trim().length;
+    if (len <= 22) return 26;
+    if (len <= 55) return 22;
+    if (len <= 110) return 19;
+    return 17;
   }
 
   Future<void> _toggleLearned(BookItem item) async {
@@ -148,27 +175,31 @@ class _TopicListScreenState extends State<TopicListScreen> {
               children: [
                 Text(
                   '${meta.emoji} ${meta.banglaTitle}',
-                  style: s.displayStyle(size: 18, color: Colors.white),
+                  style: s.displayStyle(size: 17.5, color: Colors.white),
                 ),
                 Text(
                   'শেখা হয়েছে: $learnedCount / ${_items.length}',
                   style: s.bodyStyle(
                     size: 11.5,
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: Colors.white.withValues(alpha: 0.92),
                   ),
                 ),
               ],
             ),
             actions: [
               IconButton(
-                tooltip: _isBookPageMode ? 'তালিকা মোড' : 'বইয়ের পাতা মোড',
+                tooltip: _isBookPageMode ? 'তালিকা মোড' : 'বড় সিঙ্গেল পেজ মোড',
                 icon: Icon(
                   _isBookPageMode
                       ? Icons.view_list_rounded
                       : Icons.auto_stories_rounded,
                 ),
                 onPressed: () {
-                  setState(() => _isBookPageMode = !_isBookPageMode);
+                  if (_isBookPageMode) {
+                    setState(() => _isBookPageMode = false);
+                  } else {
+                    _openSinglePageAt(_currentPageIndex);
+                  }
                 },
               ),
               PopupMenuButton<String>(
@@ -195,94 +226,97 @@ class _TopicListScreenState extends State<TopicListScreen> {
               ),
             ],
           ),
-          floatingActionButton: FloatingActionButton(
-            backgroundColor: meta.accentColor,
-            foregroundColor: Colors.white,
-            tooltip: 'নতুন যোগ করুন',
-            onPressed: () async {
-              final ok = await verifyParentLock(context);
-              if (!ok || !mounted) return;
-              final saved = await showItemEditorDialog(
-                context,
-                sectionId: widget.sectionId,
-                existingCategories: _categories,
-              );
-              if (saved) _loadData();
-            },
-            child: const Icon(Icons.add_rounded, size: 30),
-          ),
+          floatingActionButton: _isBookPageMode
+              ? null
+              : FloatingActionButton(
+                  backgroundColor: meta.accentColor,
+                  foregroundColor: Colors.white,
+                  tooltip: 'নতুন যোগ করুন',
+                  onPressed: () async {
+                    final ok = await verifyParentLock(context);
+                    if (!ok || !mounted) return;
+                    final saved = await showItemEditorDialog(
+                      context,
+                      sectionId: widget.sectionId,
+                      existingCategories: _categories,
+                    );
+                    if (saved) _loadData();
+                  },
+                  child: const Icon(Icons.add_rounded, size: 30),
+                ),
           body: Column(
             children: [
-              // Search Box
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-                child: TextField(
-                  controller: _searchCtrl,
-                  onChanged: (_) => _loadData(),
-                  decoration: InputDecoration(
-                    hintText: 'খুঁজুন (শব্দ, অর্থ বা প্রশ্ন)...',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _searchCtrl.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchCtrl.clear();
-                              _loadData();
-                            },
-                          )
-                        : null,
-                    filled: true,
-                    fillColor: s.cardColor.withValues(alpha: 0.92),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(
-                        color: meta.accentColor.withValues(alpha: 0.3),
+              if (!_isBookPageMode) ...[
+                // Search Box
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                  child: TextField(
+                    controller: _searchCtrl,
+                    onChanged: (_) => _loadData(),
+                    decoration: InputDecoration(
+                      hintText: 'খুঁজুন (শব্দ, অর্থ বা প্রশ্ন)...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _searchCtrl.text.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear),
+                              onPressed: () {
+                                _searchCtrl.clear();
+                                _loadData();
+                              },
+                            )
+                          : null,
+                      filled: true,
+                      fillColor: s.cardColor.withValues(alpha: 0.92),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(
+                          color: meta.accentColor.withValues(alpha: 0.3),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
 
-              // Learned / Unlearned / Favorite Filter Row
-              SizedBox(
-                height: 38,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  children: [
-                    _buildFilterChip('all', 'সবগুলো', meta.accentColor, s),
-                    const SizedBox(width: 6),
-                    _buildFilterChip('unlearned', 'শেখা বাকি', meta.accentColor, s),
-                    const SizedBox(width: 6),
-                    _buildFilterChip('learned', '✅ শেখা হয়েছে', meta.accentColor, s),
-                    const SizedBox(width: 6),
-                    _buildFilterChip('favorite', '⭐ প্রিয়', meta.accentColor, s),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-
-              // Category Filter Chips
-              if (_categories.isNotEmpty)
+                // Learned / Unlearned / Favorite Filter Row
                 SizedBox(
                   height: 38,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     children: [
-                      _buildCatChip('All', 'সব অধ্যায়', meta.accentColor, s),
-                      ..._categories.map(
-                        (c) => Padding(
-                          padding: const EdgeInsets.only(left: 6),
-                          child: _buildCatChip(c, c, meta.accentColor, s),
-                        ),
-                      ),
+                      _buildFilterChip('all', 'সবগুলো', meta.accentColor, s),
+                      const SizedBox(width: 6),
+                      _buildFilterChip('unlearned', 'শেখা বাকি', meta.accentColor, s),
+                      const SizedBox(width: 6),
+                      _buildFilterChip('learned', '✅ শেখা হয়েছে', meta.accentColor, s),
+                      const SizedBox(width: 6),
+                      _buildFilterChip('favorite', '⭐ প্রিয়', meta.accentColor, s),
                     ],
                   ),
                 ),
+                const SizedBox(height: 6),
 
-              const SizedBox(height: 6),
+                // Category Filter Chips
+                if (_categories.isNotEmpty)
+                  SizedBox(
+                    height: 38,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      children: [
+                        _buildCatChip('All', 'সব অধ্যায়', meta.accentColor, s),
+                        ..._categories.map(
+                          (c) => Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: _buildCatChip(c, c, meta.accentColor, s),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 6),
+              ],
 
               // Main Content Area
               Expanded(
@@ -293,17 +327,17 @@ class _TopicListScreenState extends State<TopicListScreen> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Text('📭', style: TextStyle(fontSize: 52)),
+                                const Text('📭', style: TextStyle(fontSize: 56)),
                                 const SizedBox(height: 8),
                                 Text(
                                   'কোনো তথ্য পাওয়া যায়নি!',
-                                  style: s.displayStyle(size: 17),
+                                  style: s.displayStyle(size: 18),
                                 ),
                               ],
                             ),
                           )
                         : _isBookPageMode
-                            ? _buildBookPageView(s, meta)
+                            ? _buildSingleBigPageView(s, meta)
                             : _buildListView(s, meta),
               ),
             ],
@@ -367,33 +401,34 @@ class _TopicListScreenState extends State<TopicListScreen> {
 
   Widget _buildListView(AppSettings s, BookSectionMeta meta) {
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 84),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 86),
       itemCount: _items.length,
       itemBuilder: (context, index) {
         final item = _items[index];
-        return _buildItemCard(item, s, meta, isLargeBookCard: false);
+        return GestureDetector(
+          onTap: () => _openSinglePageAt(index),
+          child: _buildListCard(item, s, meta),
+        );
       },
     );
   }
 
-  Widget _buildBookPageView(AppSettings s, BookSectionMeta meta) {
+  Widget _buildSingleBigPageView(AppSettings s, BookSectionMeta meta) {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 '📖 পাতা ${_currentPageIndex + 1} / ${_items.length}',
-                style: s.displayStyle(size: 14, color: meta.accentColor),
+                style: s.displayStyle(size: 15, color: meta.accentColor),
               ),
-              Text(
-                'ডানে-বামে স্লাইড করুন 👈👉',
-                style: s.bodyStyle(
-                  size: 12,
-                  color: s.textColor.withValues(alpha: 0.7),
-                ),
+              TextButton.icon(
+                onPressed: () => setState(() => _isBookPageMode = false),
+                icon: const Icon(Icons.view_list_rounded, size: 18),
+                label: const Text('তালিকায় ফিরুন'),
               ),
             ],
           ),
@@ -405,40 +440,329 @@ class _TopicListScreenState extends State<TopicListScreen> {
             onPageChanged: (i) => setState(() => _currentPageIndex = i),
             itemBuilder: (context, index) {
               return Padding(
-                padding: const EdgeInsets.fromLTRB(4, 6, 4, 80),
-                child: _buildItemCard(
-                  _items[index],
-                  s,
-                  meta,
-                  isLargeBookCard: true,
-                ),
+                padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                child: _buildGiantSingleCard(_items[index], s, meta),
               );
             },
+          ),
+        ),
+        // Bottom Prev / Next Book Navigation Bar
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: s.cardColor,
+                    foregroundColor: meta.accentColor,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: BorderSide(color: meta.accentColor.withValues(alpha: 0.4)),
+                    ),
+                  ),
+                  onPressed: _currentPageIndex > 0
+                      ? () => _pageCtrl.previousPage(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOut,
+                          )
+                      : null,
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  label: const Text('আগেরটি', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: meta.accentColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: _currentPageIndex < _items.length - 1
+                      ? () => _pageCtrl.nextPage(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOut,
+                          )
+                      : null,
+                  icon: const Icon(Icons.arrow_forward_rounded),
+                  label: const Text('পরেরটি', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
           ),
         ),
       ],
     );
   }
 
-  Widget _buildItemCard(
+  /// Big Single-Item Reader Card with Maximum Readable Typography
+  Widget _buildGiantSingleCard(
     BookItem item,
     AppSettings s,
-    BookSectionMeta meta, {
-    required bool isLargeBookCard,
-  }) {
+    BookSectionMeta meta,
+  ) {
+    final hasCustomImg =
+        item.imagePath != null && File(item.imagePath!).existsSync();
+    final isGk = widget.sectionId == BookSection.gk;
+    final titleSize = _adaptiveTitleSize(item.title);
+    final meaningSize = _adaptiveMeaningSize(item.meaning);
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: s.cardColor.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(
+          color: item.isLearned
+              ? Colors.green
+              : meta.accentColor.withValues(alpha: 0.45),
+          width: item.isLearned ? 2.5 : 1.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: meta.accentColor.withValues(alpha: 0.14),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // Top toolbar
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: meta.accentColor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  item.category,
+                  style: s.bodyStyle(
+                    size: 12,
+                    color: meta.accentColor,
+                    weight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                onPressed: () => _toggleFavorite(item),
+                icon: Icon(
+                  item.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
+                  color: item.isFavorite ? Colors.amber : Colors.grey,
+                  size: 28,
+                ),
+              ),
+              IconButton(
+                onPressed: () => _editItem(item),
+                icon: Icon(Icons.edit_outlined, color: meta.accentColor),
+              ),
+              IconButton(
+                onPressed: () => _deleteItem(item),
+                icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+              ),
+            ],
+          ),
+
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Big Visual Frame
+                    if (hasCustomImg)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: Image.file(
+                          File(item.imagePath!),
+                          width: double.infinity,
+                          height: 195,
+                          fit: BoxFit.cover,
+                        ),
+                      )
+                    else
+                      Container(
+                        width: 112,
+                        height: 112,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              meta.accentColor.withValues(alpha: 0.2),
+                              meta.secondaryColor.withValues(alpha: 0.12),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          item.emoji,
+                          style: const TextStyle(fontSize: 64),
+                        ),
+                      ),
+                    const SizedBox(height: 18),
+
+                    // Maximum Large Title / Word / Sentence / Question
+                    Text(
+                      item.title,
+                      textAlign: TextAlign.center,
+                      style: s.displayStyle(
+                        size: titleSize,
+                        weight: FontWeight.w800,
+                        height: 1.2,
+                      ),
+                    ),
+
+                    if (item.subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        item.subtitle,
+                        textAlign: TextAlign.center,
+                        style: s.bodyStyle(
+                          size: 18,
+                          color: meta.accentColor,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+
+                    if (!isGk) ...[
+                      const SizedBox(height: 14),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: meta.accentColor,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 22,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                        ),
+                        onPressed: () {
+                          TtsService().speak(_cleanTextForTts(item.title));
+                        },
+                        icon: const Icon(Icons.volume_up_rounded, size: 24),
+                        label: const Text(
+                          'উচ্চারণ শুনুন',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+
+                    const SizedBox(height: 18),
+
+                    // Large Meaning / Answer Box
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: meta.accentColor.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: meta.accentColor.withValues(alpha: 0.22),
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            item.meaning,
+                            textAlign: TextAlign.center,
+                            style: s.bodyStyle(
+                              size: meaningSize,
+                              weight: FontWeight.w700,
+                              height: 1.35,
+                            ),
+                          ),
+                          if (item.example.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            const Divider(),
+                            const SizedBox(height: 6),
+                            Text(
+                              'উদাহরণ: ${item.example}',
+                              textAlign: TextAlign.center,
+                              style: s.bodyStyle(
+                                size: 15,
+                                color: s.textColor.withValues(alpha: 0.85),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          // Learned / Unmark Action Button
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: item.isLearned
+                    ? Colors.green
+                    : meta.accentColor.withValues(alpha: 0.15),
+                foregroundColor: item.isLearned ? Colors.white : meta.accentColor,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              onPressed: () => _toggleLearned(item),
+              icon: Icon(
+                item.isLearned
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+              ),
+              label: Text(
+                item.isLearned
+                    ? 'শিখেছি ✅ (আনমার্ক করতে ট্যাপ করুন)'
+                    : 'পড়া হয়ে গেলে মার্ক করুন',
+                style: s.bodyStyle(
+                  size: 13.5,
+                  color: item.isLearned ? Colors.white : meta.accentColor,
+                  weight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// List View Card (tapping opens Single Big Page Reader right on this item!)
+  Widget _buildListCard(
+    BookItem item,
+    AppSettings s,
+    BookSectionMeta meta,
+  ) {
     final hasCustomImg =
         item.imagePath != null && File(item.imagePath!).existsSync();
     final isGk = widget.sectionId == BookSection.gk;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: EdgeInsets.all(isLargeBookCard ? 20 : 14),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: s.cardColor.withValues(alpha: 0.90),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: item.isLearned
-              ? Colors.green.withValues(alpha: 0.65)
+              ? Colors.green.withValues(alpha: 0.7)
               : meta.accentColor.withValues(alpha: 0.25),
           width: item.isLearned ? 2 : 1.2,
         ),
@@ -452,11 +776,7 @@ class _TopicListScreenState extends State<TopicListScreen> {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: isLargeBookCard
-            ? MainAxisAlignment.spaceBetween
-            : MainAxisAlignment.start,
         children: [
-          // Top row: Category pill + Favorite + Edit/Delete
           Row(
             children: [
               Container(
@@ -474,10 +794,17 @@ class _TopicListScreenState extends State<TopicListScreen> {
                   ),
                 ),
               ),
+              const SizedBox(width: 6),
+              Text(
+                'বড় করে দেখতে ট্যাপ 👆',
+                style: s.bodyStyle(
+                  size: 10,
+                  color: s.textColor.withValues(alpha: 0.55),
+                ),
+              ),
               const Spacer(),
               IconButton(
                 visualDensity: VisualDensity.compact,
-                tooltip: 'প্রিয় (Favorite)',
                 onPressed: () => _toggleFavorite(item),
                 icon: Icon(
                   item.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
@@ -486,13 +813,11 @@ class _TopicListScreenState extends State<TopicListScreen> {
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
-                tooltip: 'সম্পাদন (Edit)',
                 onPressed: () => _editItem(item),
                 icon: Icon(Icons.edit_outlined, size: 20, color: meta.accentColor),
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
-                tooltip: 'মুছুন (Delete)',
                 onPressed: () => _deleteItem(item),
                 icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
               ),
@@ -500,7 +825,6 @@ class _TopicListScreenState extends State<TopicListScreen> {
           ),
           const SizedBox(height: 6),
 
-          // Main Visual + Title + Pronunciation
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -509,24 +833,21 @@ class _TopicListScreenState extends State<TopicListScreen> {
                   borderRadius: BorderRadius.circular(14),
                   child: Image.file(
                     File(item.imagePath!),
-                    width: isLargeBookCard ? 88 : 58,
-                    height: isLargeBookCard ? 88 : 58,
+                    width: 72,
+                    height: 72,
                     fit: BoxFit.cover,
                   ),
                 )
               else
                 Container(
-                  width: isLargeBookCard ? 74 : 52,
-                  height: isLargeBookCard ? 74 : 52,
+                  width: 60,
+                  height: 60,
                   decoration: BoxDecoration(
                     color: meta.accentColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   alignment: Alignment.center,
-                  child: Text(
-                    item.emoji,
-                    style: TextStyle(fontSize: isLargeBookCard ? 40 : 28),
-                  ),
+                  child: Text(item.emoji, style: const TextStyle(fontSize: 34)),
                 ),
               const SizedBox(width: 12),
               Expanded(
@@ -535,16 +856,14 @@ class _TopicListScreenState extends State<TopicListScreen> {
                   children: [
                     Text(
                       item.title,
-                      style: s.displayStyle(
-                        size: isLargeBookCard ? 22 : 17,
-                      ),
+                      style: s.displayStyle(size: 18.5),
                     ),
                     if (item.subtitle.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
                         item.subtitle,
                         style: s.bodyStyle(
-                          size: isLargeBookCard ? 15 : 13,
+                          size: 13.5,
                           color: meta.accentColor,
                           weight: FontWeight.w600,
                         ),
@@ -555,10 +874,7 @@ class _TopicListScreenState extends State<TopicListScreen> {
               ),
               if (!isGk)
                 IconButton(
-                  tooltip: 'উচ্চারণ শুনুন (Speak)',
-                  onPressed: () {
-                    TtsService().speak(_cleanTextForTts(item.title));
-                  },
+                  onPressed: () => TtsService().speak(_cleanTextForTts(item.title)),
                   icon: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
@@ -576,8 +892,6 @@ class _TopicListScreenState extends State<TopicListScreen> {
           ),
 
           const SizedBox(height: 10),
-
-          // Meaning / Answer Box
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
@@ -590,17 +904,14 @@ class _TopicListScreenState extends State<TopicListScreen> {
               children: [
                 Text(
                   item.meaning,
-                  style: s.bodyStyle(
-                    size: isLargeBookCard ? 17 : 14.5,
-                    weight: FontWeight.w600,
-                  ),
+                  style: s.bodyStyle(size: 15, weight: FontWeight.w600),
                 ),
                 if (item.example.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(
                     'উদাহরণ: ${item.example}',
                     style: s.bodyStyle(
-                      size: isLargeBookCard ? 14 : 12.5,
+                      size: 12.5,
                       color: s.textColor.withValues(alpha: 0.8),
                     ),
                   ),
@@ -610,8 +921,6 @@ class _TopicListScreenState extends State<TopicListScreen> {
           ),
 
           const SizedBox(height: 10),
-
-          // Learned / Unmark Action Button
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
