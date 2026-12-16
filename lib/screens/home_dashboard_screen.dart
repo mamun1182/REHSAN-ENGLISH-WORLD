@@ -153,10 +153,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           appBar: AppBar(
             backgroundColor: palette.primary,
             foregroundColor: Colors.white,
-            elevation: 0,
+            elevation: 2,
             title: Row(
               children: [
-                const Text('📖 ', style: TextStyle(fontSize: 20)),
+                const Text('👑 ', style: TextStyle(fontSize: 20)),
                 Expanded(
                   child: Text(
                     '${s.childName} ENGLISH WORLD',
@@ -198,7 +198,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
               children: [
-                // 1. Artistic Personalized Hero Banner with Larger Real Portrait
+                // 1. Royal Navy & Gold Hero Banner with Rich Star/Wave Graphics
                 Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -207,16 +207,20 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(26),
+                    border: Border.all(
+                      color: const Color(0xFFFFD54F).withValues(alpha: 0.45),
+                      width: 1.5,
+                    ),
                     boxShadow: [
                       BoxShadow(
-                        color: palette.primary.withValues(alpha: 0.30),
-                        blurRadius: 16,
+                        color: palette.primary.withValues(alpha: 0.36),
+                        blurRadius: 18,
                         offset: const Offset(0, 8),
                       ),
                     ],
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(26),
+                    borderRadius: BorderRadius.circular(24),
                     child: Stack(
                       children: [
                         Positioned.fill(
@@ -230,11 +234,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                 children: [
                                   RehsanRealPhotoFrame(
                                     customPath: s.coverImagePath,
-                                    width: 84,
-                                    height: 98,
-                                    borderRadius: 18,
+                                    width: 88,
+                                    height: 102,
+                                    borderRadius: 20,
                                     borderColor: const Color(0xFFFFD54F),
-                                    borderWidth: 3,
+                                    borderWidth: 3.5,
                                     fallback: const Text(
                                       '👦',
                                       style: TextStyle(fontSize: 44),
@@ -251,8 +255,13 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                             vertical: 3,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: Colors.white.withValues(alpha: 0.2),
+                                            color: const Color(0xFFFFD54F)
+                                                .withValues(alpha: 0.22),
                                             borderRadius: BorderRadius.circular(20),
+                                            border: Border.all(
+                                              color: const Color(0xFFFFD54F)
+                                                  .withValues(alpha: 0.5),
+                                            ),
                                           ),
                                           child: Text(
                                             '✨ জুনিয়র স্কলার',
@@ -272,10 +281,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                           ),
                                         ),
                                         Text(
-                                          'আজ আমরা নতুন ইংরেজি শিখব!',
+                                          'চলো আজ মজার ইংরেজি শিখি!',
                                           style: s.bodyStyle(
                                             size: 12.5,
-                                            color: Colors.white.withValues(alpha: 0.92),
+                                            color: const Color(0xFFE3F2FD),
                                           ),
                                         ),
                                       ],
@@ -285,7 +294,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                               ),
                               const SizedBox(height: 14),
 
-                              // Neat 3-Pill Stats Bar
                               Row(
                                 children: [
                                   _heroStatPill(
@@ -314,7 +322,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                   value: progressAll,
                                   minHeight: 9,
                                   backgroundColor:
-                                      Colors.white.withValues(alpha: 0.25),
+                                      Colors.white.withValues(alpha: 0.22),
                                   valueColor: const AlwaysStoppedAnimation<Color>(
                                     Color(0xFFFFD54F),
                                   ),
@@ -336,7 +344,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       s,
                       emoji: '🎨',
                       label: 'থিম',
-                      color: const Color(0xFF8E24AA),
+                      color: const Color(0xFF7B1FA2),
                       onTap: () => _showQuickThemePicker(s),
                     ),
                     const SizedBox(width: 8),
@@ -344,7 +352,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       s,
                       emoji: '🖼️',
                       label: 'ছবি/জলছাপ',
-                      color: const Color(0xFF00897B),
+                      color: const Color(0xFF00796B),
                       onTap: () async {
                         final ok = await verifyParentLock(context);
                         if (ok && context.mounted) {
@@ -363,7 +371,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       s,
                       emoji: '🎮',
                       label: 'কুইজ',
-                      color: const Color(0xFFEF6C00),
+                      color: const Color(0xFFE65100),
                       onTap: () async {
                         await Navigator.push(
                           context,
@@ -377,7 +385,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       s,
                       emoji: '➕',
                       label: 'যোগ করুন',
-                      color: const Color(0xFF1E88E5),
+                      color: palette.primary,
                       onTap: _openQuickAdd,
                     ),
                   ],
@@ -392,12 +400,22 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       '📚 বইয়ের অধ্যায়সমূহ',
                       style: s.displayStyle(size: 18),
                     ),
-                    Text(
-                      'পড়তে ট্যাপ করো 👉',
-                      style: s.bodyStyle(
-                        size: 12,
-                        color: palette.primary,
-                        weight: FontWeight.bold,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: palette.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        'পড়তে ট্যাপ করো 👉',
+                        style: s.bodyStyle(
+                          size: 11.5,
+                          color: palette.primary,
+                          weight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ],
@@ -437,12 +455,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                           color: s.cardColor.withValues(alpha: 0.94),
                           borderRadius: BorderRadius.circular(24),
                           border: Border.all(
-                            color: meta.accentColor.withValues(alpha: 0.38),
+                            color: meta.accentColor.withValues(alpha: 0.42),
                             width: 1.8,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: meta.accentColor.withValues(alpha: 0.16),
+                              color: meta.accentColor.withValues(alpha: 0.18),
                               blurRadius: 12,
                               offset: const Offset(0, 6),
                             ),
@@ -452,32 +470,30 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                           borderRadius: BorderRadius.circular(22),
                           child: Stack(
                             children: [
-                              // Top gradient header strip inside card
                               Positioned(
                                 top: 0,
                                 left: 0,
                                 right: 0,
-                                height: 64,
+                                height: 66,
                                 child: Container(
                                   decoration: BoxDecoration(
                                     gradient: LinearGradient(
                                       colors: [
-                                        meta.accentColor.withValues(alpha: 0.22),
+                                        meta.accentColor.withValues(alpha: 0.24),
                                         meta.secondaryColor.withValues(alpha: 0.08),
                                       ],
                                     ),
                                   ),
                                 ),
                               ),
-                              // Subtle decorative giant emoji watermark in corner
                               Positioned(
                                 right: -8,
                                 bottom: 16,
                                 child: Opacity(
-                                  opacity: 0.08,
+                                  opacity: 0.09,
                                   child: Text(
                                     meta.emoji,
-                                    style: const TextStyle(fontSize: 72),
+                                    style: const TextStyle(fontSize: 74),
                                   ),
                                 ),
                               ),
@@ -602,12 +618,16 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFFF57C00), Color(0xFFFFCA28)],
+                        colors: [Color(0xFF0B2252), Color(0xFF1A4390)],
                       ),
                       borderRadius: BorderRadius.circular(22),
+                      border: Border.all(
+                        color: const Color(0xFFFFD54F),
+                        width: 1.8,
+                      ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.orange.withValues(alpha: 0.3),
+                          color: const Color(0xFF0B2252).withValues(alpha: 0.35),
                           blurRadius: 12,
                           offset: const Offset(0, 6),
                         ),
@@ -619,7 +639,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                           width: 56,
                           height: 56,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.3),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFFFE082), Color(0xFFFFA000)],
+                            ),
                             borderRadius: BorderRadius.circular(16),
                           ),
                           alignment: Alignment.center,
@@ -634,14 +656,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                 'মজার কুইজ ও স্টার চ্যালেঞ্জ!',
                                 style: s.displayStyle(
                                   size: 16.5,
-                                  color: const Color(0xFF3E2723),
+                                  color: const Color(0xFFFFEB3B),
                                 ),
                               ),
                               Text(
                                 'খেলে খেলে পরীক্ষা দাও আর স্টার জেতো ⭐',
                                 style: s.bodyStyle(
                                   size: 12.5,
-                                  color: const Color(0xFF4E342E),
+                                  color: Colors.white.withValues(alpha: 0.92),
                                 ),
                               ),
                             ],
@@ -649,8 +671,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         ),
                         const Icon(
                           Icons.play_circle_fill_rounded,
-                          size: 36,
-                          color: Color(0xFF3E2723),
+                          size: 38,
+                          color: Color(0xFFFFD54F),
                         ),
                       ],
                     ),
@@ -669,9 +691,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.18),
+          color: Colors.white.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+          border: Border.all(
+            color: const Color(0xFFFFD54F).withValues(alpha: 0.35),
+          ),
         ),
         child: Column(
           children: [
@@ -681,7 +705,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             ),
             Text(
               val,
-              style: s.displayStyle(size: 13.5, color: Colors.white),
+              style: s.displayStyle(
+                size: 13.5,
+                color: const Color(0xFFFFEB3B),
+              ),
             ),
           ],
         ),
@@ -703,12 +730,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           decoration: BoxDecoration(
-            color: s.cardColor.withValues(alpha: 0.94),
+            color: s.cardColor.withValues(alpha: 0.95),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: color.withValues(alpha: 0.3)),
+            border: Border.all(color: color.withValues(alpha: 0.32)),
             boxShadow: [
               BoxShadow(
-                color: color.withValues(alpha: 0.1),
+                color: color.withValues(alpha: 0.12),
                 blurRadius: 6,
                 offset: const Offset(0, 3),
               ),
@@ -739,9 +766,30 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 class _HeroWavePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = Colors.white.withValues(alpha: 0.08);
-    canvas.drawCircle(Offset(size.width * 0.92, 20), 65, paint);
-    canvas.drawCircle(Offset(25, size.height * 0.92), 50, paint);
+    final p1 = Paint()..color = const Color(0xFF40C4FF).withValues(alpha: 0.12);
+    final p2 = Paint()..color = const Color(0xFFFFD54F).withValues(alpha: 0.10);
+
+    canvas.drawCircle(Offset(size.width * 0.92, 22), 70, p1);
+    canvas.drawCircle(Offset(28, size.height * 0.90), 54, p2);
+
+    final wave = Path()
+      ..moveTo(0, size.height * 0.78)
+      ..quadraticBezierTo(
+        size.width * 0.45,
+        size.height * 0.62,
+        size.width,
+        size.height * 0.82,
+      )
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(wave, p1);
+
+    final starPaint = Paint()
+      ..color = const Color(0xFFFFEB3B).withValues(alpha: 0.5);
+    canvas.drawCircle(Offset(size.width * 0.76, 26), 3, starPaint);
+    canvas.drawCircle(Offset(size.width * 0.85, 58), 2.5, starPaint);
+    canvas.drawCircle(Offset(size.width * 0.62, 18), 2, starPaint);
   }
 
   @override
