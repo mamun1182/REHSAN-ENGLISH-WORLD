@@ -3,7 +3,68 @@ import 'package:flutter/material.dart';
 import '../models/app_settings.dart';
 import 'app_scope.dart';
 
-/// Reusable widget that displays custom gallery photo OR bundled default photo (assets/images/rehsan.jpg)
+/// Displays real portrait photo (custom gallery OR bundled assets/images/rehsan.jpg)
+class RehsanRealPhotoFrame extends StatelessWidget {
+  final String? customPath;
+  final double width;
+  final double height;
+  final double borderRadius;
+  final Color borderColor;
+  final double borderWidth;
+  final Widget fallback;
+
+  const RehsanRealPhotoFrame({
+    super.key,
+    required this.customPath,
+    required this.width,
+    required this.height,
+    this.borderRadius = 22,
+    required this.borderColor,
+    this.borderWidth = 3.5,
+    required this.fallback,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasFile = customPath != null && File(customPath!).existsSync();
+
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(borderRadius),
+        color: Colors.white,
+        border: Border.all(color: borderColor, width: borderWidth),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.20),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular((borderRadius - borderWidth).clamp(4, 40)),
+        child: hasFile
+            ? Image.file(
+                File(customPath!),
+                width: width,
+                height: height,
+                fit: BoxFit.cover,
+              )
+            : Image.asset(
+                AppSettings.defaultPhotoAsset,
+                width: width,
+                height: height,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Center(child: fallback),
+              ),
+      ),
+    );
+  }
+}
+
+/// Circular avatar helper for small previews in Settings
 class RehsanPhotoAvatar extends StatelessWidget {
   final String? customPath;
   final double size;
@@ -22,39 +83,14 @@ class RehsanPhotoAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasFile = customPath != null && File(customPath!).existsSync();
-
-    return Container(
+    return RehsanRealPhotoFrame(
+      customPath: customPath,
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white,
-        border: Border.all(color: borderColor, width: borderWidth),
-        boxShadow: [
-          BoxShadow(
-            color: borderColor.withValues(alpha: 0.25),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ClipOval(
-        child: hasFile
-            ? Image.file(
-                File(customPath!),
-                width: size,
-                height: size,
-                fit: BoxFit.cover,
-              )
-            : Image.asset(
-                AppSettings.defaultPhotoAsset,
-                width: size,
-                height: size,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Center(child: fallback),
-              ),
-      ),
+      borderRadius: size / 2,
+      borderColor: borderColor,
+      borderWidth: borderWidth,
+      fallback: fallback,
     );
   }
 }
@@ -76,12 +112,15 @@ class WatermarkScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
+    final screenSize = MediaQuery.of(context).size;
+
     return ListenableBuilder(
       listenable: app.settingsService,
       builder: (context, _) {
         final s = app.settingsService.settings;
         final palette = s.palette;
         final wmPath = s.effectiveWatermarkPath;
+        final hasWmFile = wmPath != null && File(wmPath).existsSync();
 
         return Scaffold(
           backgroundColor: palette.scaffoldBg,
@@ -101,7 +140,7 @@ class WatermarkScaffold extends StatelessWidget {
                 ),
               ),
 
-              // Rehsan's Photo Watermark on every page (Custom OR Default bundled photo)
+              // Full-proportion Rehsan Real Photo Watermark on every page
               if (s.watermarkEnabled)
                 Positioned.fill(
                   child: IgnorePointer(
@@ -111,31 +150,48 @@ class WatermarkScaffold extends StatelessWidget {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            RehsanPhotoAvatar(
-                              customPath: wmPath,
-                              size: 230,
-                              borderColor: palette.primary,
-                              borderWidth: 5,
-                              fallback: Container(
-                                width: 230,
-                                height: 230,
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [palette.primary, palette.secondary],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                ),
-                                child: const Center(
-                                  child: Text('👑', style: TextStyle(fontSize: 88)),
-                                ),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(28),
+                              child: SizedBox(
+                                width: screenSize.width * 0.78,
+                                height: screenSize.height * 0.52,
+                                child: hasWmFile
+                                    ? Image.file(
+                                        File(wmPath),
+                                        fit: BoxFit.contain,
+                                      )
+                                    : Image.asset(
+                                        AppSettings.defaultPhotoAsset,
+                                        fit: BoxFit.contain,
+                                        errorBuilder: (_, __, ___) => Center(
+                                          child: Container(
+                                            width: 210,
+                                            height: 210,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              gradient: LinearGradient(
+                                                colors: [
+                                                  palette.primary,
+                                                  palette.secondary,
+                                                ],
+                                              ),
+                                            ),
+                                            child: const Center(
+                                              child: Text(
+                                                '👑',
+                                                style: TextStyle(fontSize: 90),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 4,
+                                horizontal: 16,
+                                vertical: 5,
                               ),
                               decoration: BoxDecoration(
                                 color: palette.primary.withValues(alpha: 0.14),
