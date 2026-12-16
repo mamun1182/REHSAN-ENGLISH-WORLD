@@ -86,25 +86,27 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
             child: SafeArea(
               child: Stack(
                 children: [
-                  const Positioned(
-                    top: 24,
-                    left: 26,
-                    child: Text('✨', style: TextStyle(fontSize: 32)),
+                  // Royal Starry & Glowing Book Cover Vector Graphics
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(painter: _CoverMagicPainter()),
+                    ),
                   ),
-                  const Positioned(
-                    top: 32,
-                    right: 26,
-                    child: Text('🌟', style: TextStyle(fontSize: 34)),
-                  ),
-                  const Positioned(
-                    bottom: 85,
-                    left: 26,
-                    child: Text('🎈', style: TextStyle(fontSize: 32)),
-                  ),
-                  const Positioned(
-                    bottom: 95,
-                    right: 26,
-                    child: Text('🚀', style: TextStyle(fontSize: 32)),
+
+                  // Ornate Golden Inner Cover Frame
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Container(
+                        margin: const EdgeInsets.fromLTRB(22, 12, 12, 12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(
+                            color: const Color(0xFFFFD54F).withValues(alpha: 0.35),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
 
                   // Book spine binding on left
@@ -113,12 +115,17 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
                     top: 0,
                     bottom: 0,
                     child: Container(
-                      width: 14,
+                      width: 15,
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.2),
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.black.withValues(alpha: 0.35),
+                            const Color(0xFFFFD54F).withValues(alpha: 0.25),
+                          ],
+                        ),
                         border: Border(
                           right: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.35),
+                            color: const Color(0xFFFFD54F).withValues(alpha: 0.5),
                             width: 2,
                           ),
                         ),
@@ -128,55 +135,80 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
 
                   Center(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 18,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(28, 18, 22, 18),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
+                              horizontal: 18,
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.22),
+                              gradient: LinearGradient(
+                                colors: [
+                                  const Color(0xFFFFD54F).withValues(alpha: 0.28),
+                                  Colors.white.withValues(alpha: 0.14),
+                                ],
+                              ),
                               borderRadius: BorderRadius.circular(30),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.5),
+                                color: const Color(0xFFFFD54F).withValues(alpha: 0.65),
                               ),
                             ),
                             child: Text(
-                              '📚 MY MAGICAL ENGLISH BOOK',
+                              '👑 MY ROYAL ENGLISH BOOK',
                               style: s.displayStyle(
                                 size: 12.5,
-                                color: Colors.white,
+                                color: const Color(0xFFFFEB3B),
                               ),
                             ),
                           ),
                           const SizedBox(height: 18),
 
-                          // Large Real Portrait Photo Frame
+                          // Glowing Golden Halo + Large Real Portrait Frame
                           AnimatedBuilder(
                             animation: _floatAnim,
                             builder: (_, child) => Transform.translate(
                               offset: Offset(0, _floatAnim.value),
                               child: child,
                             ),
-                            child: RehsanRealPhotoFrame(
-                              customPath: s.coverImagePath,
-                              width: 215,
-                              height: 250,
-                              borderRadius: 28,
-                              borderColor: const Color(0xFFFFD54F),
-                              borderWidth: 5,
-                              fallback: const Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text('👑', style: TextStyle(fontSize: 64)),
-                                  Text('👦', style: TextStyle(fontSize: 70)),
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(34),
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFFFFE082),
+                                    Color(0xFFFFB300),
+                                    Color(0xFF40C4FF),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFFFFCA28)
+                                        .withValues(alpha: 0.35),
+                                    blurRadius: 24,
+                                    spreadRadius: 2,
+                                  ),
                                 ],
+                              ),
+                              child: RehsanRealPhotoFrame(
+                                customPath: s.coverImagePath,
+                                width: 215,
+                                height: 250,
+                                borderRadius: 28,
+                                borderColor: Colors.white,
+                                borderWidth: 3,
+                                fallback: const Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text('👑', style: TextStyle(fontSize: 64)),
+                                    Text('👦', style: TextStyle(fontSize: 70)),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -198,7 +230,7 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
                             textAlign: TextAlign.center,
                             style: s.bodyStyle(
                               size: 13.5,
-                              color: Colors.white.withValues(alpha: 0.95),
+                              color: const Color(0xFFE3F2FD),
                               weight: FontWeight.w600,
                             ),
                           ),
@@ -210,10 +242,10 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
                               vertical: 10,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.18),
+                              color: Colors.white.withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(18),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.35),
+                                color: const Color(0xFFFFD54F).withValues(alpha: 0.45),
                               ),
                             ),
                             child: Row(
@@ -240,15 +272,29 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
                           ),
                           const SizedBox(height: 24),
 
-                          SizedBox(
-                            width: 255,
+                          // Glossy Golden Open Book Button
+                          Container(
+                            width: 260,
                             height: 58,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(30),
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFFFE082), Color(0xFFFFA000)],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFFFFB300)
+                                      .withValues(alpha: 0.45),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
                             child: ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFFFCA28),
-                                foregroundColor: const Color(0xFF1A237E),
-                                elevation: 10,
-                                shadowColor: Colors.black.withValues(alpha: 0.38),
+                                backgroundColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
+                                foregroundColor: const Color(0xFF061024),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(30),
                                 ),
@@ -259,7 +305,7 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
                                 'বই খুলুন (Open)',
                                 style: s.displayStyle(
                                   size: 18,
-                                  color: const Color(0xFF1A237E),
+                                  color: const Color(0xFF061024),
                                 ),
                               ),
                             ),
@@ -276,4 +322,42 @@ class _SplashCoverScreenState extends State<SplashCoverScreen>
       },
     );
   }
+}
+
+class _CoverMagicPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final glow1 = Paint()
+      ..color = const Color(0xFF40C4FF).withValues(alpha: 0.14);
+    final glow2 = Paint()
+      ..color = const Color(0xFFFFD54F).withValues(alpha: 0.12);
+
+    canvas.drawCircle(Offset(size.width * 0.88, size.height * 0.12), 90, glow1);
+    canvas.drawCircle(Offset(size.width * 0.15, size.height * 0.85), 110, glow2);
+
+    final starPaint = Paint()
+      ..color = const Color(0xFFFFEB3B).withValues(alpha: 0.55);
+    const stars = [
+      Offset(0.14, 0.10),
+      Offset(0.84, 0.22),
+      Offset(0.10, 0.45),
+      Offset(0.90, 0.52),
+      Offset(0.18, 0.72),
+      Offset(0.82, 0.86),
+      Offset(0.50, 0.05),
+    ];
+    for (final pt in stars) {
+      final cx = size.width * pt.dx;
+      final cy = size.height * pt.dy;
+      canvas.drawCircle(Offset(cx, cy), 3.2, starPaint);
+      canvas.drawCircle(
+        Offset(cx, cy),
+        7.5,
+        Paint()..color = const Color(0xFFFFEB3B).withValues(alpha: 0.15),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
