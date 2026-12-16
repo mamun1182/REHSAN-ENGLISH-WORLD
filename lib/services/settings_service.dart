@@ -40,7 +40,7 @@ class SettingsService extends ChangeNotifier {
           themeIdx.clamp(0, AppThemePreset.values.length - 1)],
       fontPreset: BookFontPreset.values[
           fontIdx.clamp(0, BookFontPreset.values.length - 1)],
-      fontSizeScale: _prefs.getDouble(_kFontSize) ?? 1.0,
+      fontSizeScale: _prefs.getDouble(_kFontSize) ?? 1.15,
       customTextColorValue: _prefs.getInt(_kCustomTextColor),
       customCardColorValue: _prefs.getInt(_kCustomCardColor),
       coverImagePath:
@@ -50,7 +50,7 @@ class SettingsService extends ChangeNotifier {
               ? savedWatermark
               : null,
       watermarkEnabled: _prefs.getBool(_kWatermarkEnabled) ?? true,
-      watermarkOpacity: _prefs.getDouble(_kWatermarkOpacity) ?? 0.12,
+      watermarkOpacity: _prefs.getDouble(_kWatermarkOpacity) ?? 0.18,
       parentLockEnabled: _prefs.getBool(_kParentLock) ?? true,
       parentPin: _prefs.getString(_kParentPin) ?? '',
       quizStars: _prefs.getInt(_kQuizStars) ?? 0,
@@ -84,7 +84,7 @@ class SettingsService extends ChangeNotifier {
   }
 
   Future<void> setFontSizeScale(double scale) async {
-    final clamped = scale.clamp(0.85, 1.4);
+    final clamped = scale.clamp(0.95, 1.60);
     await _prefs.setDouble(_kFontSize, clamped);
     _settings = _settings.copyWith(fontSizeScale: clamped);
     notifyListeners();
@@ -158,7 +158,7 @@ class SettingsService extends ChangeNotifier {
   }
 
   Future<void> setWatermarkOpacity(double opacity) async {
-    final clamped = opacity.clamp(0.04, 0.40);
+    final clamped = opacity.clamp(0.05, 0.85);
     await _prefs.setDouble(_kWatermarkOpacity, clamped);
     _settings = _settings.copyWith(watermarkOpacity: clamped);
     notifyListeners();
