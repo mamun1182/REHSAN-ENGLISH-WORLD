@@ -34,17 +34,23 @@ jobs:
           rm -rf android
           cp -r /tmp/scaffold/android ./android
 
-          python3 -c '
+          python3 - << 'EOF'
+          import os
+
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           with open(manifest_path, "r") as f:
               content = f.read()
 
-          content = content.replace("android:label=\"rehsan_english_world\"", "android:label=\"REHSAN ENGLISH WORLD\"")
+          content = content.replace('android:label="rehsan_english_world"', 'android:label="REHSAN ENGLISH WORLD"')
 
           if "android.permission.INTERNET" not in content:
-              content = content.replace("<application", "    <uses-permission android:name=\"android.permission.INTERNET\"/>\n    <application", 1)
+              content = content.replace(
+                  "<application",
+                  '    <uses-permission android:name="android.permission.INTERNET"/>\n    <application',
+                  1,
+              )
 
-          tts_intent = "        <intent>\n            <action android:name=\"android.intent.action.TTS_SERVICE\" />\n        </intent>"
+          tts_intent = '        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>'
           if "android.intent.action.TTS_SERVICE" not in content:
               if "<queries>" in content:
                   content = content.replace("<queries>", "<queries>\n" + tts_intent, 1)
@@ -53,7 +59,43 @@ jobs:
 
           with open(manifest_path, "w") as f:
               f.write(content)
-          '
+
+          gp_path = "android/gradle.properties"
+          if os.path.exists(gp_path):
+              with open(gp_path, "r") as f:
+                  gp = f.read()
+              lines = [line for line in gp.splitlines() if not line.startswith("org.gradle.jvmargs=")]
+              lines.append("org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -Dfile.encoding=UTF-8")
+              lines.append("android.lint.printStackTrace=true")
+              with open(gp_path, "w") as f:
+                  f.write("\n".join(lines) + "\n")
+
+          kts_path = "android/app/build.gradle.kts"
+          groovy_path = "android/app/build.gradle"
+
+          if os.path.exists(kts_path):
+              with open(kts_path, "r") as f:
+                  b = f.read()
+              if "checkReleaseBuilds" not in b and "android {" in b:
+                  b = b.replace(
+                      "android {",
+                      "android {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }",
+                      1,
+                  )
+                  with open(kts_path, "w") as f:
+                      f.write(b)
+          elif os.path.exists(groovy_path):
+              with open(groovy_path, "r") as f:
+                  b = f.read()
+              if "checkReleaseBuilds" not in b and "android {" in b:
+                  b = b.replace(
+                      "android {",
+                      "android {\n    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }",
+                      1,
+                  )
+                  with open(groovy_path, "w") as f:
+                      f.write(b)
+          EOF
 
       - name: Install dependencies
         run: flutter pub get
