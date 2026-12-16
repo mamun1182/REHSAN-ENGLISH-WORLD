@@ -1,5 +1,5 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
+import '../models/app_settings.dart';
 import '../models/book_item.dart';
 import '../widgets/app_scope.dart';
 import '../widgets/item_editor_dialog.dart';
@@ -31,6 +31,111 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     if (mounted) setState(() => _stats = stats);
   }
 
+  void _showQuickThemePicker(AppSettings s) {
+    final svc = AppScope.of(context).settingsService;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: s.cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('🎨 বইয়ের থিম বদলান', style: s.displayStyle(size: 18)),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: AppThemePreset.values.map((preset) {
+                final p = AppSettings.getPalette(preset);
+                final active = s.themePreset == preset;
+                return InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () {
+                    svc.setTheme(preset);
+                    Navigator.pop(ctx);
+                  },
+                  child: Container(
+                    width: 152,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: p.coverGradient),
+                      borderRadius: BorderRadius.circular(14),
+                      border: active
+                          ? Border.all(color: Colors.amberAccent, width: 3)
+                          : null,
+                    ),
+                    child: Row(
+                      children: [
+                        Text(p.emoji, style: const TextStyle(fontSize: 22)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            p.banglaName,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openQuickAdd() async {
+    final app = AppScope.of(context);
+    final s = app.settingsService.settings;
+    final ok = await verifyParentLock(context);
+    if (!ok || !mounted) return;
+
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('কোন বিভাগে যোগ করবেন?', style: s.displayStyle(size: 17)),
+        children: BookSection.all
+            .map(
+              (m) => SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, m.id),
+                child: Row(
+                  children: [
+                    Text(m.emoji, style: const TextStyle(fontSize: 24)),
+                    const SizedBox(width: 10),
+                    Text('${m.banglaTitle} (${m.englishTitle})'),
+                  ],
+                ),
+              ),
+            )
+            .toList(),
+      ),
+    );
+    if (chosen != null && mounted) {
+      final cats = await app.dbService.getCategories(chosen);
+      if (mounted) {
+        await showItemEditorDialog(
+          context,
+          sectionId: chosen,
+          existingCategories: cats,
+        );
+        _refreshStats();
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -39,8 +144,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       builder: (context, _) {
         final s = app.settingsService.settings;
         final palette = s.palette;
-        final hasCover = s.coverImagePath != null &&
-            File(s.coverImagePath!).existsSync();
 
         final totalAll = _stats['overall']?['total'] ?? 0;
         final learnedAll = _stats['overall']?['learned'] ?? 0;
@@ -51,9 +154,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             backgroundColor: palette.primary,
             foregroundColor: Colors.white,
             elevation: 0,
-            title: Text(
-              '${s.childName} ENGLISH WORLD',
-              style: s.displayStyle(size: 18, color: Colors.white),
+            title: Row(
+              children: [
+                const Text('📖 ', style: TextStyle(fontSize: 20)),
+                Expanded(
+                  child: Text(
+                    '${s.childName} ENGLISH WORLD',
+                    overflow: TextOverflow.ellipsis,
+                    style: s.displayStyle(size: 16.5, color: Colors.white),
+                  ),
+                ),
+              ],
             ),
             actions: [
               IconButton(
@@ -82,179 +193,218 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               ),
             ],
           ),
-          floatingActionButton: FloatingActionButton.extended(
-            backgroundColor: palette.secondary,
-            foregroundColor: Colors.white,
-            icon: const Icon(Icons.add_circle_outline_rounded),
-            label: Text(
-              'নতুন যোগ করুন',
-              style: s.bodyStyle(size: 14, color: Colors.white, weight: FontWeight.bold),
-            ),
-            onPressed: () async {
-              final ok = await verifyParentLock(context);
-              if (!ok || !context.mounted) return;
-              final chosen = await showDialog<String>(
-                context: context,
-                builder: (ctx) => SimpleDialog(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  title: Text('কোন বিভাগে যোগ করবেন?', style: s.displayStyle(size: 17)),
-                  children: BookSection.all
-                      .map(
-                        (m) => SimpleDialogOption(
-                          onPressed: () => Navigator.pop(ctx, m.id),
-                          child: Row(
-                            children: [
-                              Text(m.emoji, style: const TextStyle(fontSize: 22)),
-                              const SizedBox(width: 10),
-                              Text('${m.banglaTitle} (${m.englishTitle})'),
-                            ],
-                          ),
-                        ),
-                      )
-                      .toList(),
-                ),
-              );
-              if (chosen != null && context.mounted) {
-                final cats = await app.dbService.getCategories(chosen);
-                if (context.mounted) {
-                  await showItemEditorDialog(
-                    context,
-                    sectionId: chosen,
-                    existingCategories: cats,
-                  );
-                  _refreshStats();
-                }
-              }
-            },
-          ),
           body: RefreshIndicator(
             onRefresh: _refreshStats,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 90),
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
               children: [
-                // Personalized Rehsan Welcome & Progress Banner
+                // 1. Artistic Personalized Hero Banner with Larger Real Portrait
                 Container(
-                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: palette.coverGradient,
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(26),
                     boxShadow: [
                       BoxShadow(
-                        color: palette.primary.withValues(alpha: 0.25),
-                        blurRadius: 12,
-                        offset: const Offset(0, 6),
+                        color: palette.primary.withValues(alpha: 0.30),
+                        blurRadius: 16,
+                        offset: const Offset(0, 8),
                       ),
                     ],
                   ),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 32,
-                            backgroundColor: Colors.white,
-                            backgroundImage: hasCover
-                                ? FileImage(File(s.coverImagePath!))
-                                : null,
-                            child: hasCover
-                                ? null
-                                : const Text('👦', style: TextStyle(fontSize: 32)),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'হ্যালো, ${s.childName}! 👋',
-                                  style: s.displayStyle(
-                                    size: 20,
-                                    color: Colors.white,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(26),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: CustomPaint(painter: _HeroWavePainter()),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  RehsanRealPhotoFrame(
+                                    customPath: s.coverImagePath,
+                                    width: 84,
+                                    height: 98,
+                                    borderRadius: 18,
+                                    borderColor: const Color(0xFFFFD54F),
+                                    borderWidth: 3,
+                                    fallback: const Text(
+                                      '👦',
+                                      style: TextStyle(fontSize: 44),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white.withValues(alpha: 0.2),
+                                            borderRadius: BorderRadius.circular(20),
+                                          ),
+                                          child: Text(
+                                            '✨ জুনিয়র স্কলার',
+                                            style: s.bodyStyle(
+                                              size: 11,
+                                              color: const Color(0xFFFFEB3B),
+                                              weight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          'হ্যালো, ${s.childName}! 👋',
+                                          style: s.displayStyle(
+                                            size: 20,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        Text(
+                                          'আজ আমরা নতুন ইংরেজি শিখব!',
+                                          style: s.bodyStyle(
+                                            size: 12.5,
+                                            color: Colors.white.withValues(alpha: 0.92),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+
+                              // Neat 3-Pill Stats Bar
+                              Row(
+                                children: [
+                                  _heroStatPill(
+                                    s,
+                                    '✅ শেখা',
+                                    '$learnedAll / $totalAll',
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _heroStatPill(
+                                    s,
+                                    '⭐ স্টার',
+                                    '${s.quizStars}',
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _heroStatPill(
+                                    s,
+                                    '🎯 অগ্রগতি',
+                                    '${(progressAll * 100).toStringAsFixed(0)}%',
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: LinearProgressIndicator(
+                                  value: progressAll,
+                                  minHeight: 9,
+                                  backgroundColor:
+                                      Colors.white.withValues(alpha: 0.25),
+                                  valueColor: const AlwaysStoppedAnimation<Color>(
+                                    Color(0xFFFFD54F),
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'আজ নতুন কী শিখবে? চলো পড়ি!',
-                                  style: s.bodyStyle(
-                                    size: 13,
-                                    color: Colors.white.withValues(alpha: 0.92),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.22),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Column(
-                              children: [
-                                const Text('⭐', style: TextStyle(fontSize: 18)),
-                                Text(
-                                  '${s.quizStars}',
-                                  style: s.displayStyle(
-                                    size: 14,
-                                    color: Colors.amberAccent,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'মোট শেখার অগ্রগতি: $learnedAll / $totalAll টি',
-                            style: s.bodyStyle(
-                              size: 13,
-                              color: Colors.white,
-                              weight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            '${(progressAll * 100).toStringAsFixed(0)}%',
-                            style: s.displayStyle(size: 14, color: Colors.amberAccent),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: LinearProgressIndicator(
-                          value: progressAll,
-                          minHeight: 10,
-                          backgroundColor: Colors.white.withValues(alpha: 0.28),
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            Color(0xFFFFD54F),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                ),
+                const SizedBox(height: 14),
+
+                // 2. Neat Quick Tools Bar
+                Row(
+                  children: [
+                    _quickToolBtn(
+                      s,
+                      emoji: '🎨',
+                      label: 'থিম',
+                      color: const Color(0xFF8E24AA),
+                      onTap: () => _showQuickThemePicker(s),
+                    ),
+                    const SizedBox(width: 8),
+                    _quickToolBtn(
+                      s,
+                      emoji: '🖼️',
+                      label: 'ছবি/জলছাপ',
+                      color: const Color(0xFF00897B),
+                      onTap: () async {
+                        final ok = await verifyParentLock(context);
+                        if (ok && context.mounted) {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const SettingsScreen(),
+                            ),
+                          );
+                          _refreshStats();
+                        }
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    _quickToolBtn(
+                      s,
+                      emoji: '🎮',
+                      label: 'কুইজ',
+                      color: const Color(0xFFEF6C00),
+                      onTap: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const QuizScreen()),
+                        );
+                        _refreshStats();
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    _quickToolBtn(
+                      s,
+                      emoji: '➕',
+                      label: 'যোগ করুন',
+                      color: const Color(0xFF1E88E5),
+                      onTap: _openQuickAdd,
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 18),
 
-                Text(
-                  '📚 বইয়ের অধ্যায়সমূহ (Chapters)',
-                  style: s.displayStyle(size: 18),
+                // 3. Section Header
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '📚 বইয়ের অধ্যায়সমূহ',
+                      style: s.displayStyle(size: 18),
+                    ),
+                    Text(
+                      'পড়তে ট্যাপ করো 👉',
+                      style: s.bodyStyle(
+                        size: 12,
+                        color: palette.primary,
+                        weight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
 
-                // 4 Main Chapter Cards
+                // 4. Graphic-Rich 2x2 Chapter Grid
                 GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -263,7 +413,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     crossAxisCount: 2,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
-                    childAspectRatio: 0.88,
+                    childAspectRatio: 0.84,
                   ),
                   itemBuilder: (context, idx) {
                     final meta = BookSection.all[idx];
@@ -272,7 +422,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     final secProgress = secTotal == 0 ? 0.0 : secLearned / secTotal;
 
                     return InkWell(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(24),
                       onTap: () async {
                         await Navigator.push(
                           context,
@@ -283,100 +433,154 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         _refreshStats();
                       },
                       child: Container(
-                        padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: s.cardColor.withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(20),
+                          color: s.cardColor.withValues(alpha: 0.94),
+                          borderRadius: BorderRadius.circular(24),
                           border: Border.all(
-                            color: meta.accentColor.withValues(alpha: 0.35),
-                            width: 1.5,
+                            color: meta.accentColor.withValues(alpha: 0.38),
+                            width: 1.8,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: meta.accentColor.withValues(alpha: 0.14),
-                              blurRadius: 10,
-                              offset: const Offset(0, 5),
+                              color: meta.accentColor.withValues(alpha: 0.16),
+                              blurRadius: 12,
+                              offset: const Offset(0, 6),
                             ),
                           ],
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Container(
-                                  width: 48,
-                                  height: 48,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(22),
+                          child: Stack(
+                            children: [
+                              // Top gradient header strip inside card
+                              Positioned(
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                height: 64,
+                                child: Container(
                                   decoration: BoxDecoration(
-                                    color: meta.accentColor.withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    meta.emoji,
-                                    style: const TextStyle(fontSize: 26),
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: meta.accentColor.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    '$secLearned/$secTotal',
-                                    style: s.bodyStyle(
-                                      size: 11,
-                                      color: meta.accentColor,
-                                      weight: FontWeight.bold,
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        meta.accentColor.withValues(alpha: 0.22),
+                                        meta.secondaryColor.withValues(alpha: 0.08),
+                                      ],
                                     ),
                                   ),
                                 ),
-                              ],
-                            ),
-                            const Spacer(),
-                            Text(
-                              meta.banglaTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: s.displayStyle(
-                                size: 17,
-                                color: meta.accentColor,
                               ),
-                            ),
-                            Text(
-                              meta.englishTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: s.displayStyle(size: 13),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              meta.subtitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: s.bodyStyle(
-                                size: 11.5,
-                                color: s.textColor.withValues(alpha: 0.72),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: LinearProgressIndicator(
-                                value: secProgress,
-                                minHeight: 7,
-                                backgroundColor: meta.accentColor.withValues(alpha: 0.15),
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  meta.accentColor,
+                              // Subtle decorative giant emoji watermark in corner
+                              Positioned(
+                                right: -8,
+                                bottom: 16,
+                                child: Opacity(
+                                  opacity: 0.08,
+                                  child: Text(
+                                    meta.emoji,
+                                    style: const TextStyle(fontSize: 72),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                              Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Container(
+                                          width: 52,
+                                          height: 52,
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              colors: [
+                                                meta.accentColor,
+                                                meta.secondaryColor,
+                                              ],
+                                            ),
+                                            borderRadius: BorderRadius.circular(16),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: meta.accentColor
+                                                    .withValues(alpha: 0.3),
+                                                blurRadius: 8,
+                                                offset: const Offset(0, 4),
+                                              ),
+                                            ],
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            meta.emoji,
+                                            style: const TextStyle(fontSize: 28),
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: meta.accentColor
+                                                .withValues(alpha: 0.14),
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Text(
+                                            '$secLearned/$secTotal',
+                                            style: s.bodyStyle(
+                                              size: 11,
+                                              color: meta.accentColor,
+                                              weight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const Spacer(),
+                                    Text(
+                                      meta.banglaTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: s.displayStyle(
+                                        size: 16.5,
+                                        color: meta.accentColor,
+                                      ),
+                                    ),
+                                    Text(
+                                      meta.englishTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: s.displayStyle(size: 12.5),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      meta.subtitle,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: s.bodyStyle(
+                                        size: 11,
+                                        color: s.textColor.withValues(alpha: 0.72),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: LinearProgressIndicator(
+                                        value: secProgress,
+                                        minHeight: 7,
+                                        backgroundColor: meta.accentColor
+                                            .withValues(alpha: 0.16),
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                          meta.accentColor,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     );
@@ -384,9 +588,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Fun Quiz Challenge Card
+                // 5. Quiz Challenge Hero Card
                 InkWell(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(22),
                   onTap: () async {
                     await Navigator.push(
                       context,
@@ -398,20 +602,29 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFFFF8F00), Color(0xFFFFCA28)],
+                        colors: [Color(0xFFF57C00), Color(0xFFFFCA28)],
                       ),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(22),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.orange.withValues(alpha: 0.28),
-                          blurRadius: 10,
-                          offset: const Offset(0, 5),
+                          color: Colors.orange.withValues(alpha: 0.3),
+                          blurRadius: 12,
+                          offset: const Offset(0, 6),
                         ),
                       ],
                     ),
                     child: Row(
                       children: [
-                        const Text('🎮', style: TextStyle(fontSize: 38)),
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.3),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Text('🏆', style: TextStyle(fontSize: 32)),
+                        ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
@@ -420,14 +633,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                               Text(
                                 'মজার কুইজ ও স্টার চ্যালেঞ্জ!',
                                 style: s.displayStyle(
-                                  size: 17,
+                                  size: 16.5,
                                   color: const Color(0xFF3E2723),
                                 ),
                               ),
                               Text(
-                                'খেলে খেলে পরীক্ষা দাও আর স্টার জেতো',
+                                'খেলে খেলে পরীক্ষা দাও আর স্টার জেতো ⭐',
                                 style: s.bodyStyle(
-                                  size: 13,
+                                  size: 12.5,
                                   color: const Color(0xFF4E342E),
                                 ),
                               ),
@@ -435,7 +648,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                           ),
                         ),
                         const Icon(
-                          Icons.arrow_forward_ios_rounded,
+                          Icons.play_circle_fill_rounded,
+                          size: 36,
                           color: Color(0xFF3E2723),
                         ),
                       ],
@@ -449,4 +663,87 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       },
     );
   }
+
+  Widget _heroStatPill(AppSettings s, String label, String val) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+        ),
+        child: Column(
+          children: [
+            Text(
+              label,
+              style: s.bodyStyle(size: 10.5, color: Colors.white70),
+            ),
+            Text(
+              val,
+              style: s.displayStyle(size: 13.5, color: Colors.white),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _quickToolBtn(
+    AppSettings s, {
+    required String emoji,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          decoration: BoxDecoration(
+            color: s.cardColor.withValues(alpha: 0.94),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: color.withValues(alpha: 0.3)),
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: 0.1),
+                blurRadius: 6,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Text(emoji, style: const TextStyle(fontSize: 22)),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: s.bodyStyle(
+                  size: 11,
+                  color: color,
+                  weight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroWavePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = Colors.white.withValues(alpha: 0.08);
+    canvas.drawCircle(Offset(size.width * 0.92, 20), 65, paint);
+    canvas.drawCircle(Offset(25, size.height * 0.92), 50, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
