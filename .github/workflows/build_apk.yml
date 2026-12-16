@@ -28,8 +28,24 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Generate Android Configuration & App Identity
+      - name: Prepare Default Child Photo Asset & Android Config
         run: |
+          mkdir -p assets/images
+          python3 - << 'EOF'
+          import os, shutil
+
+          img_dir = "assets/images"
+          target = os.path.join(img_dir, "rehsan.jpg")
+          if not os.path.exists(target):
+              for fname in sorted(os.listdir(img_dir)):
+                  if fname.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+                      shutil.copy(os.path.join(img_dir, fname), target)
+                      break
+          if not os.listdir(img_dir):
+              with open(os.path.join(img_dir, ".keep"), "w") as f:
+                  f.write("")
+          EOF
+
           flutter create --platforms=android --org com.rehsan --project-name rehsan_english_world /tmp/scaffold
           rm -rf android
           cp -r /tmp/scaffold/android ./android
