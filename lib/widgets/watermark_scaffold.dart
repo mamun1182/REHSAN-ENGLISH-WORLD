@@ -1,6 +1,63 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../models/app_settings.dart';
 import 'app_scope.dart';
+
+/// Reusable widget that displays custom gallery photo OR bundled default photo (assets/images/rehsan.jpg)
+class RehsanPhotoAvatar extends StatelessWidget {
+  final String? customPath;
+  final double size;
+  final Color borderColor;
+  final double borderWidth;
+  final Widget fallback;
+
+  const RehsanPhotoAvatar({
+    super.key,
+    required this.customPath,
+    required this.size,
+    required this.borderColor,
+    this.borderWidth = 3,
+    required this.fallback,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasFile = customPath != null && File(customPath!).existsSync();
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white,
+        border: Border.all(color: borderColor, width: borderWidth),
+        boxShadow: [
+          BoxShadow(
+            color: borderColor.withValues(alpha: 0.25),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipOval(
+        child: hasFile
+            ? Image.file(
+                File(customPath!),
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+              )
+            : Image.asset(
+                AppSettings.defaultPhotoAsset,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Center(child: fallback),
+              ),
+      ),
+    );
+  }
+}
 
 class WatermarkScaffold extends StatelessWidget {
   final PreferredSizeWidget? appBar;
@@ -25,7 +82,6 @@ class WatermarkScaffold extends StatelessWidget {
         final s = app.settingsService.settings;
         final palette = s.palette;
         final wmPath = s.effectiveWatermarkPath;
-        final hasWmFile = wmPath != null && File(wmPath).existsSync();
 
         return Scaffold(
           backgroundColor: palette.scaffoldBg,
@@ -33,37 +89,19 @@ class WatermarkScaffold extends StatelessWidget {
           floatingActionButton: floatingActionButton,
           body: Stack(
             children: [
-              // Soft decorative corner shapes for storybook feel
-              Positioned(
-                top: -50,
-                right: -40,
+              // Artistic storybook background graphics
+              Positioned.fill(
                 child: IgnorePointer(
-                  child: Container(
-                    width: 160,
-                    height: 160,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: palette.primary.withValues(alpha: 0.08),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: -60,
-                left: -30,
-                child: IgnorePointer(
-                  child: Container(
-                    width: 190,
-                    height: 190,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: palette.secondary.withValues(alpha: 0.09),
+                  child: CustomPaint(
+                    painter: _StorybookBgPainter(
+                      primary: palette.primary,
+                      secondary: palette.secondary,
                     ),
                   ),
                 ),
               ),
 
-              // Rehsan's Photo Watermark on every page
+              // Rehsan's Photo Watermark on every page (Custom OR Default bundled photo)
               if (s.watermarkEnabled)
                 Positioned.fill(
                   child: IgnorePointer(
@@ -73,28 +111,15 @@ class WatermarkScaffold extends StatelessWidget {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (hasWmFile)
-                              Container(
+                            RehsanPhotoAvatar(
+                              customPath: wmPath,
+                              size: 230,
+                              borderColor: palette.primary,
+                              borderWidth: 5,
+                              fallback: Container(
                                 width: 230,
                                 height: 230,
                                 decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: palette.primary,
-                                    width: 4,
-                                  ),
-                                  image: DecorationImage(
-                                    image: FileImage(File(wmPath)),
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                              )
-                            else
-                              Container(
-                                width: 190,
-                                height: 190,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
                                   gradient: LinearGradient(
                                     colors: [palette.primary, palette.secondary],
                                     begin: Alignment.topLeft,
@@ -102,20 +127,28 @@ class WatermarkScaffold extends StatelessWidget {
                                   ),
                                 ),
                                 child: const Center(
-                                  child: Text(
-                                    '👑',
-                                    style: TextStyle(fontSize: 82),
-                                  ),
+                                  child: Text('👑', style: TextStyle(fontSize: 88)),
                                 ),
                               ),
-                            const SizedBox(height: 10),
-                            Text(
-                              '${s.childName} ENGLISH WORLD',
-                              textAlign: TextAlign.center,
-                              style: s.displayStyle(
-                                size: 18,
-                                weight: FontWeight.w800,
-                                color: palette.primary,
+                            ),
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: palette.primary.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                '${s.childName} ENGLISH WORLD',
+                                textAlign: TextAlign.center,
+                                style: s.displayStyle(
+                                  size: 16,
+                                  weight: FontWeight.w800,
+                                  color: palette.primary,
+                                ),
                               ),
                             ),
                           ],
@@ -133,12 +166,12 @@ class WatermarkScaffold extends StatelessWidget {
                   bottom: 0,
                   child: IgnorePointer(
                     child: Container(
-                      width: 6,
+                      width: 7,
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            palette.primary.withValues(alpha: 0.75),
-                            palette.secondary.withValues(alpha: 0.65),
+                            palette.primary.withValues(alpha: 0.85),
+                            palette.secondary.withValues(alpha: 0.75),
                           ],
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
@@ -150,7 +183,7 @@ class WatermarkScaffold extends StatelessWidget {
 
               // Main page content
               Padding(
-                padding: EdgeInsets.only(left: showBookSpine ? 6 : 0),
+                padding: EdgeInsets.only(left: showBookSpine ? 7 : 0),
                 child: body,
               ),
             ],
@@ -159,4 +192,44 @@ class WatermarkScaffold extends StatelessWidget {
       },
     );
   }
+}
+
+class _StorybookBgPainter extends CustomPainter {
+  final Color primary;
+  final Color secondary;
+
+  _StorybookBgPainter({required this.primary, required this.secondary});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p1 = Paint()..color = primary.withValues(alpha: 0.06);
+    final p2 = Paint()..color = secondary.withValues(alpha: 0.08);
+
+    canvas.drawCircle(Offset(size.width * 0.92, size.height * 0.08), 95, p1);
+    canvas.drawCircle(Offset(size.width * 0.08, size.height * 0.88), 115, p2);
+    canvas.drawCircle(Offset(size.width * 0.85, size.height * 0.78), 55, p1);
+
+    final wave = Path()
+      ..moveTo(0, size.height * 0.12)
+      ..quadraticBezierTo(
+        size.width * 0.35,
+        size.height * 0.05,
+        size.width * 0.75,
+        size.height * 0.14,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.9,
+        size.height * 0.17,
+        size.width,
+        size.height * 0.11,
+      )
+      ..lineTo(size.width, 0)
+      ..lineTo(0, 0)
+      ..close();
+    canvas.drawPath(wave, p1);
+  }
+
+  @override
+  bool shouldRepaint(covariant _StorybookBgPainter oldDelegate) =>
+      oldDelegate.primary != primary || oldDelegate.secondary != secondary;
 }
